@@ -15,7 +15,7 @@ eval cases.*
 | App | Next.js 16 App Router, TypeScript, Tailwind v4, bun |
 | LLM | Claude API: `claude-haiku-5-5` first, `claude-opus-5-5` on failed checks; structured output via Zod (`betaZodOutputFormat`) |
 | Data | Supabase (Postgres + Storage + Auth), org "Invoice Extractor" on the dedicated account, `eu-central-1`: staging `wymqwkotbpqpdwmyzxaw`, prod `ghoitleeytzxdxqcbxym`. Local stack on ports 5652x |
-| Hosting | Vercel team AZ Projects, `fra1`, Git integration (each project builds only its branch), Vercel login on all deploys. Prod `main`: invoices.alessandrozanni.dev. Staging `develop`: staging-invoices.alessandrozanni.dev. DNS: CNAME on Cloudflare, DNS only |
+| Hosting | Vercel team AZ Projects, `fra1`, one project `invoice-extractor` with Git integration (builds only `main` and `develop`). Production `main`: invoices.alessandrozanni.dev, public (app login only). Preview `develop`: staging-invoices.alessandrozanni.dev, behind Vercel login (Standard protection), env vars on Preview scoped to `develop`. DNS: CNAME on Cloudflare, DNS only |
 
 ## Constraints
 
@@ -52,7 +52,7 @@ bun run golden              # regenerate synthetic invoices (needs CHROME, defau
 bun run golden:sroie        # download SROIE into data/external (research-only, not committed)
 SUPABASE_URL=… SUPABASE_SECRET_KEY=… bun run golden:reviews   # corrections → data/external/reviews
 supabase start              # local stack; `bun run db:types` after a migration
-scripts/cloud-setup.sh <ref> <vercel-project> <site-url>   # migrations, auth, advisors, Vercel env
+scripts/cloud-setup.sh <ref> <vercel-project> <site-url>   # migrations, auth, advisors, Vercel env (Production target only: staging env goes on Preview/develop by hand)
 bun run eval --strategy haiku|opus|routed --split dev|test|all [--limit N]
 ```
 
