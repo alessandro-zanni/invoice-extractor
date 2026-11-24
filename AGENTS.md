@@ -53,7 +53,7 @@ bun run golden:sroie        # download SROIE into data/external (research-only, 
 SUPABASE_URL=… SUPABASE_SECRET_KEY=… bun run golden:reviews   # corrections → data/external/reviews
 supabase start              # local stack; `bun run db:types` after a migration
 scripts/cloud-setup.sh <ref> <vercel-project> <site-url>   # migrations, auth, advisors, Vercel env (Production target only: staging env goes on Preview/develop by hand)
-bun run eval --strategy haiku|opus|routed --split dev|test|all [--limit N]
+bun run eval --strategy haiku|sonnet|opus|routed|routed-sonnet --split dev|test|all [--limit N]
 ```
 
 ## Eval notes
@@ -85,6 +85,11 @@ bun run eval --strategy haiku|opus|routed --split dev|test|all [--limit N]
   | Haiku only | 87.0% | 1/15 | 2/2 | $0.021 | 2.2 s / 5.0 s |
   | Opus only | 93.5% | 1/15 | 2/2 | $0.76 | 3.7 s / 5.3 s |
   | Routed | 89.1% | 0/15 | 2/2 | $0.28 (36% of Opus) | 4.3 s / 7.1 s |
+  | Routed → Sonnet (2026-11-24) | 91.3% | 0/15 | 2/2 | $0.15 (20% of Opus) | 4.6 s / 7.3 s |
+
+  Sonnet as the strong model (`--strategy routed-sonnet`): same escalation rate (37%), about half the
+  cost of Opus-routed, accuracy within noise (one doc = 2 points). Dev, 93 docs: 97.8% vs 94.6%,
+  $0.0036 vs $0.0067 per doc, 1/28 false alarms vs 0/28. The app still escalates to Opus.
 
   Routed vs Opus is 2 docs: one is Opus run-to-run variance (cord-001), one a silent Haiku error
   that breaks no check (sroie-009). Routing only catches errors that break the arithmetic.
