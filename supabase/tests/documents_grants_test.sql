@@ -40,6 +40,11 @@ begin
   exception when check_violation then null;
   end;
   begin
+    insert into public.documents (file_path, media_type, status, cost_usd) values ('x/nan.pdf', 'application/pdf', 'ok', 'NaN');
+    raise exception 'FAIL: NaN cost_usd accepted';
+  exception when check_violation then null;
+  end;
+  begin
     insert into public.documents (file_path, media_type, status, created_at) values ('x/o.pdf', 'application/pdf', 'ok', '2000-01-01');
     raise exception 'FAIL: created_at is insertable';
   exception when insufficient_privilege then null;

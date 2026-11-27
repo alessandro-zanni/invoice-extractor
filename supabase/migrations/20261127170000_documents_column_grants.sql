@@ -11,6 +11,8 @@ grant select on public.documents to authenticated;
 grant insert (id, file_path, media_type, status, review_reason, extraction, issues, attempts, cost_usd)
   on public.documents to authenticated;
 grant update (correction, issues, status, corrected_at) on public.documents to authenticated;
-alter table public.documents add constraint documents_cost_usd_nonnegative check (cost_usd >= 0);
+-- 'NaN' fits numeric(10,6) and Postgres sorts it above every number, so NaN >= 0 is true;
+-- the upper bound (also the column's maximum) rejects it.
+alter table public.documents add constraint documents_cost_usd_range check (cost_usd >= 0 and cost_usd < 10000);
 
 drop policy "own documents: delete" on public.documents;
