@@ -107,7 +107,10 @@ bun run eval --strategy haiku|opus|routed --split dev|test|all [--limit N]
   gets 404).
 - Uploads are processed in `src/lib/documents.ts`, shared by the form and `POST /api/extract`.
 - Per-user limits in `src/lib/limits.ts` (20 uploads/hour, $1/day of extraction cost, checked on
-  the user's own `documents` rows, 429 when hit); the Anthropic workspace limit ($20/month) caps
+  the user's own `documents` rows, 429 when hit). Users can insert rows and update only the review
+  fields (`correction`, `issues`, `status`, `corrected_at`), never `cost_usd`/`created_at` or
+  delete, so the limits can't be reset through PostgREST (`bun run db:test` checks it against the
+  local stack). The Anthropic workspace limit ($20/month) caps
   everyone. Each extraction logs one JSON line (`"event":"extraction"`, cost and ms per attempt)
   to the Vercel runtime logs.
 - A correction is the ground truth: checks re-run on it only to show what still doesn't add up.
