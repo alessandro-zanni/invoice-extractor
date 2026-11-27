@@ -107,7 +107,8 @@ bun run eval --strategy haiku|opus|routed --split dev|test|all [--limit N]
   gets 404).
 - Uploads are processed in `src/lib/documents.ts`, shared by the form and `POST /api/extract`.
 - Per-user limits in `src/lib/limits.ts` (20 uploads/hour, $1/day of extraction cost, checked on
-  the user's own `documents` rows, 429 when hit). Users can insert rows and update only the review
+  the user's own `documents` rows, 429 when hit). Users can insert only the upload columns (no
+  `created_at`, `cost_usd >= 0`) and update only the review
   fields (`correction`, `issues`, `status`, `corrected_at`), never `cost_usd`/`created_at` or
   delete, so the limits can't be reset through PostgREST (`bun run db:test` checks it against the
   local stack). The Anthropic workspace limit ($20/month) caps
