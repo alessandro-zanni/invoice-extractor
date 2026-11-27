@@ -18,3 +18,7 @@ test("blocks once the daily spend reaches the cap, numeric strings included", ()
   expect(limitError([at(120, 0.6), { ...at(300), cost_usd: "0.4" }], now)).toContain("daily spend");
   expect(limitError([at(120, 0.6), at(300, 0.39)], now)).toBeNull();
 });
+
+test("fails closed when a cost is not a number", () => {
+  expect(limitError([{ ...at(120), cost_usd: "NaN" }], now)).toContain("daily spend");
+});
