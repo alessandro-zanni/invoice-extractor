@@ -45,7 +45,7 @@ export async function extract(data: string, mediaType: MediaType, model: Model):
 }
 
 // Cheap model first; escalate only when deterministic checks fail.
-export async function extractRouted(data: string, mediaType: MediaType, strong: Model = "claude-opus-5-5") {
+export async function extractRouted(data: string, mediaType: MediaType, strong: Model = "claude-sonnet-5-5") {
   const attempts = [await extract(data, mediaType, "claude-haiku-5-5")];
   if (attempts[0].issues.length) attempts.push(await extract(data, mediaType, strong));
   const last = attempts.at(-1)!;

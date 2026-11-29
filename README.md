@@ -1,7 +1,7 @@
 # Invoice Extractor
 
 Extracts structured data from invoices and receipts (PDF or photo) with Claude, checks it with
-deterministic rules, and only pays for the strong model when the checks fail. Every design choice
+deterministic rules, and only pays for a stronger model when the checks fail. Every design choice
 below is backed by an eval on a held-out test set.
 
 ![Upload a photo of an invoice with a wrong tax id: Haiku extracts it, the checksum fails, Opus confirms, and the document goes to review as "document doesn't add up".](docs/demo.gif)
@@ -15,12 +15,16 @@ invoices), never used while tuning prompts or rules:
 |---|---|---|---|---|---|
 | Haiku only | 87.0% | 1/15 | 2/2 | $0.021 | 2.2 s / 5.0 s |
 | Opus only | 93.5% | 1/15 | 2/2 | $0.76 | 3.7 s / 5.3 s |
-| **Routed** (Haiku → checks → Opus) | **89.1%** | **0/15** | **2/2** | **$0.28** (36% of Opus) | 4.3 s / 7.1 s |
+| Routed (Haiku → checks → Opus) | 89.1% | 0/15 | 2/2 | $0.28 (36% of Opus) | 4.3 s / 7.1 s |
+| **Routed** (Haiku → checks → Sonnet), in the app | **91.3%** | **0/15** | **2/2** | **$0.15** (20% of Opus) | 4.6 s / 7.3 s |
 
 What the numbers say, including what they don't:
 
-- **Routing buys most of Opus's reliability at a third of the cost**, with no false alarms on clean
+- **Routing buys most of Opus's reliability at a fifth of the cost**, with no false alarms on clean
   invoices and every deliberately wrong invoice sent to review.
+- **The strong model doesn't need to be the strongest.** Sonnet in place of Opus escalates the same
+  37% of documents at about half the cost, with accuracy within noise (91.3% vs 89.1% is one
+  document), so the app escalates to Sonnet.
 - **Routing only catches errors that break the arithmetic.** The gap to Opus is two documents: one
   silent misread by Haiku that no check contradicts, one Opus run-to-run variance.
 - **Routing is only as good as validation precision.** A rule that doesn't fit a document type
@@ -37,7 +41,7 @@ flowchart LR
   A[PDF or photo] --> H[Claude Haiku 5.5<br/>structured output]
   H --> V{Deterministic checks}
   V -- pass --> OK[ok]
-  V -- fail --> O[Claude Opus 5.5]
+  V -- fail --> O[Claude Sonnet 5.5]
   O --> V2{Checks again}
   V2 -- pass --> OK
   V2 -- "same checks fail" --> R1[review: document doesn't add up]
@@ -49,7 +53,7 @@ flowchart LR
 - **Checks** (`src/lib/validate.ts`, no LLM): line math with discounts, lines sum to subtotal,
   subtotal − discount + tax + rounding = total (tax-inclusive receipts supported), Italian VAT
   checksum, Spanish DNI/NIE check letter, plausible date.
-- **Review reason**: if Opus fails the same checks as Haiku, the error is on the document itself;
+- **Review reason**: if Sonnet fails the same checks as Haiku, the error is on the document itself;
   otherwise the reading is uncertain. A reviewer handles the two very differently.
 
 ## Eval
@@ -69,7 +73,7 @@ flowchart LR
 - Runs are versioned in `eval/runs/`.
 
 ```bash
-bun run eval --strategy haiku|opus|routed --split dev|test|all [--source syn|cord|fat|sroie]
+bun run eval --strategy haiku|sonnet|opus|routed|routed-sonnet --split dev|test|all [--source syn|cord|fat|sroie]
 ```
 
 ## Stack
