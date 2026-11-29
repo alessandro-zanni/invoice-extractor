@@ -11,7 +11,7 @@ export function limitError(rows: { created_at: string; cost_usd: number | string
   const lastHour = rows.filter((r) => now - Date.parse(r.created_at) < HOUR).length;
   if (lastHour >= MAX_UPLOADS_PER_HOUR) return `upload limit reached (${MAX_UPLOADS_PER_HOUR} per hour), try again later`;
   const spent = rows.reduce((s, r) => s + Number(r.cost_usd), 0);
-  // Fail closed: a NaN total (a non-numeric cost) must block, and NaN >= cap is false.
-  if (!(spent < MAX_USD_PER_DAY)) return `daily spend limit reached ($${MAX_USD_PER_DAY}), try again tomorrow`;
+  // Fail closed: a NaN total (a non-numeric cost) must block, and NaN >= cap alone is false.
+  if (Number.isNaN(spent) || spent >= MAX_USD_PER_DAY) return `daily spend limit reached ($${MAX_USD_PER_DAY}), try again tomorrow`;
   return null;
 }
