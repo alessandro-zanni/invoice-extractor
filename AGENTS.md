@@ -4,7 +4,7 @@ Portfolio project for AI engineering roles, run as if it were in production: ext
 data from invoices and receipts (PDF or photo), check it with deterministic rules, route between
 a cheap and a strong model, and send what still fails to human review.
 
-The story it has to tell, backed by eval numbers: *Haiku extracts, rules check, Opus steps in
+The story it has to tell, backed by eval numbers: *Haiku extracts, rules check, Sonnet steps in
 only when checks fail: X% of the Opus-only cost at Y% accuracy; human corrections become new
 eval cases.*
 
@@ -13,7 +13,7 @@ eval cases.*
 | Layer | Choice |
 |---|---|
 | App | Next.js 16 App Router, TypeScript, Tailwind v4, bun |
-| LLM | Claude API: `claude-haiku-5-5` first, `claude-opus-5-5` on failed checks; structured output via Zod (`betaZodOutputFormat`) |
+| LLM | Claude API: `claude-haiku-5-5` first, `claude-sonnet-5-5` on failed checks (was Opus until 2026-11-29, still in the eval as `routed`); structured output via Zod (`betaZodOutputFormat`) |
 | Data | Supabase (Postgres + Storage + Auth), org "Invoice Extractor" on the dedicated account, `eu-central-1`: staging `wymqwkotbpqpdwmyzxaw`, prod `ghoitleeytzxdxqcbxym`. Local stack on ports 5652x |
 | Hosting | Vercel team AZ Projects, `fra1`, one project `invoice-extractor` with Git integration (builds only `main` and `develop`). Production `main`: invoices.alessandrozanni.dev, public (app login only). Preview `develop`: staging-invoices.alessandrozanni.dev, behind Vercel login (Standard protection), env vars on Preview scoped to `develop`. DNS: CNAME on Cloudflare, DNS only |
 
@@ -53,7 +53,7 @@ bun run golden:sroie        # download SROIE into data/external (research-only, 
 SUPABASE_URL=… SUPABASE_SECRET_KEY=… bun run golden:reviews   # corrections → data/external/reviews
 supabase start              # local stack; `bun run db:types` after a migration
 scripts/cloud-setup.sh <ref> <vercel-project> <site-url>   # migrations, auth, advisors, Vercel env (Production target only: staging env goes on Preview/develop by hand)
-bun run eval --strategy haiku|opus|routed --split dev|test|all [--limit N]
+bun run eval --strategy haiku|sonnet|opus|routed|routed-sonnet --split dev|test|all [--limit N]
 ```
 
 ## Eval notes
@@ -85,6 +85,12 @@ bun run eval --strategy haiku|opus|routed --split dev|test|all [--limit N]
   | Haiku only | 87.0% | 1/15 | 2/2 | $0.021 | 2.2 s / 5.0 s |
   | Opus only | 93.5% | 1/15 | 2/2 | $0.76 | 3.7 s / 5.3 s |
   | Routed | 89.1% | 0/15 | 2/2 | $0.28 (36% of Opus) | 4.3 s / 7.1 s |
+  | Routed → Sonnet (2026-11-24) | 91.3% | 0/15 | 2/2 | $0.15 (20% of Opus) | 4.6 s / 7.3 s |
+
+  Sonnet as the strong model (`--strategy routed-sonnet`): same escalation rate (37%), about half the
+  cost of Opus-routed, accuracy within noise (one doc = 2 points). Dev, 93 docs: 97.8% vs 94.6%,
+  $0.0036 vs $0.0067 per doc, 1/28 false alarms vs 0/28. The app escalates to Sonnet since 2026-11-29 (`docs/demo.gif` still
+  shows Opus).
 
   Routed vs Opus is 2 docs: one is Opus run-to-run variance (cord-001), one a silent Haiku error
   that breaks no check (sroie-009). Routing only catches errors that break the arithmetic.

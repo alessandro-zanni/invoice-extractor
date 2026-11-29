@@ -1,5 +1,5 @@
 // Runs one extraction strategy over the golden set and scores it against ground truth.
-//   bun scripts/eval.ts --strategy haiku|opus|routed [--split dev|test|all] [--source syn|cord|fat|sroie|rev] [--limit N]
+//   bun scripts/eval.ts --strategy haiku|sonnet|opus|routed|routed-sonnet [--split dev|test|all] [--source syn|cord|fat|sroie|rev] [--limit N]
 import { readdir, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -11,7 +11,9 @@ const { values: args } = parseArgs({
   options: { strategy: { type: "string", default: "routed" }, split: { type: "string", default: "dev" }, source: { type: "string" }, limit: { type: "string" } },
 });
 const strategy = args.strategy!;
-if (!["haiku", "opus", "routed"].includes(strategy)) throw new Error(`unknown strategy ${strategy}`);
+const MODELS = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-5", opus: "claude-opus-5-5" } as const;
+const routed = strategy.startsWith("routed");
+if (!["haiku", "sonnet", "opus", "routed", "routed-sonnet"].includes(strategy)) throw new Error(`unknown strategy ${strategy}`);
 
 // data/external holds research-only sets (SROIE) that are downloaded, never committed.
 const DIRS = ["data/golden", ...(existsSync("data/external") ? (await readdir("data/external")).map((d) => `data/external/${d}`) : [])];
@@ -31,13 +33,13 @@ async function runCase(c: Case) {
   const media = MEDIA[c.file.split(".").pop()!];
   const start = Date.now();
   let invoice: Invoice | null, issues, costUsd, models: string[], reason: string | null = null;
-  if (strategy === "routed") {
-    const r = await extractRouted(data, media);
+  if (routed) {
+    const r = await extractRouted(data, media, strategy === "routed-sonnet" ? MODELS.sonnet : MODELS.opus);
     ({ invoice, issues, costUsd } = r);
     reason = r.review_reason;
     models = r.attempts.map((a) => a.model);
   } else {
-    const a = await extract(data, media, strategy === "haiku" ? "claude-haiku-5-5" : "claude-opus-5-5");
+    const a = await extract(data, media, MODELS[strategy as keyof typeof MODELS]);
     ({ invoice, issues, costUsd } = a);
     models = [a.model];
   }
@@ -79,8 +81,8 @@ const summary = {
   docs_all_fields_right: pct(ok.filter((r) => r.scored.every((f) => r.fields[f])).length, ok.length),
   printed_errors_caught: `${dirty.filter((r) => r.flagged).length}/${dirty.length}`,
   clean_docs_flagged: `${clean.filter((r) => r.flagged).length}/${clean.length}`,
-  review_reasons: strategy === "routed" ? Object.fromEntries(["document_inconsistent", "uncertain_extraction"].map((k) => [k, ok.filter((r) => r.reason === k).map((r) => r.id).join(" ")])) : undefined,
-  escalated_to_opus: strategy === "routed" ? pct(ok.filter((r) => r.models.length > 1).length, ok.length) : undefined,
+  review_reasons: routed ? Object.fromEntries(["document_inconsistent", "uncertain_extraction"].map((k) => [k, ok.filter((r) => r.reason === k).map((r) => r.id).join(" ")])) : undefined,
+  escalated: routed ? pct(ok.filter((r) => r.models.length > 1).length, ok.length) : undefined,
   cost_usd_total: +ok.reduce((s, r) => s + r.costUsd, 0).toFixed(4),
   cost_usd_per_doc: +(ok.reduce((s, r) => s + r.costUsd, 0) / (ok.length || 1)).toFixed(5),
   latency_ms_p50: ms[Math.floor(ms.length / 2)],
