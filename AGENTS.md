@@ -130,6 +130,10 @@ bun run eval --strategy haiku|sonnet|opus|routed|routed-sonnet --split dev|test|
   (01 login … 05 list), then
   `ffmpeg -f concat -safe 0 -i list.txt -vf "fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer" -loop 0 docs/demo.gif`
   with `list.txt` holding `file …` / `duration …` pairs.
+  Start `next dev` outside the Claude Code sandbox: the sandbox blocks Google Fonts, compilation
+  hangs and extractions never start. Before recording, upload `syn-004.pdf` and `syn-008.jpg` as
+  background rows; the demo document is `syn-017.jpg` (wrong tax id). The local test user's
+  password is reset through the local admin API (`PUT /auth/v1/admin/users/<id>`).
 
 ## Git
 
@@ -144,3 +148,13 @@ blocks deploys from other authors. Supabase is on the dedicated
 SonarQube local instance (`~/projects/sonarqube`), key `invoice-extractor`: `bun run sonar`
 (coverage lcov + `@sonar/scan`, needs `SONAR_TOKEN`). Scan before a release and after big
 changes: new bugs and vulnerabilities get fixed, code smells get weighed.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
