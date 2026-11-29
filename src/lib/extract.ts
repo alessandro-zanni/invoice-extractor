@@ -8,6 +8,7 @@ const client = new Anthropic();
 // USD per million tokens (input, output).
 const PRICES = {
   "claude-haiku-5-5": [0.1, 0.5],
+  "claude-sonnet-5-5": [2, 10],
   "claude-opus-5-5": [4, 20],
 } as const;
 export type Model = keyof typeof PRICES;
@@ -31,8 +32,8 @@ export async function extract(data: string, mediaType: MediaType, model: Model):
     model,
     max_tokens: 16000,
     output_config: { effort: "low", format: betaZodOutputFormat(InvoiceSchema) },
-    // Server-side refusal fallback exists only for Opus.
-    ...(model === "claude-opus-5-5" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
+    // Server-side refusal fallback exists only for Opus and Sonnet.
+    ...(model !== "claude-haiku-5-5" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
     messages: [{ role: "user", content: [doc, { type: "text", text: PROMPT }] }],
   });
 
@@ -44,9 +45,9 @@ export async function extract(data: string, mediaType: MediaType, model: Model):
 }
 
 // Cheap model first; escalate only when deterministic checks fail.
-export async function extractRouted(data: string, mediaType: MediaType) {
+export async function extractRouted(data: string, mediaType: MediaType, strong: Model = "claude-sonnet-5-5") {
   const attempts = [await extract(data, mediaType, "claude-haiku-5-5")];
-  if (attempts[0].issues.length) attempts.push(await extract(data, mediaType, "claude-opus-5-5"));
+  if (attempts[0].issues.length) attempts.push(await extract(data, mediaType, strong));
   const last = attempts.at(-1)!;
   return {
     status: last.issues.length ? "needs_review" : "ok",
