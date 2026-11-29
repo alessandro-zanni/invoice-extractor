@@ -89,8 +89,7 @@ bun run eval --strategy haiku|sonnet|opus|routed|routed-sonnet --split dev|test|
 
   Sonnet as the strong model (`--strategy routed-sonnet`): same escalation rate (37%), about half the
   cost of Opus-routed, accuracy within noise (one doc = 2 points). Dev, 93 docs: 97.8% vs 94.6%,
-  $0.0036 vs $0.0067 per doc, 1/28 false alarms vs 0/28. The app escalates to Sonnet since 2026-11-29 (`docs/demo.gif` still
-  shows Opus).
+  $0.0036 vs $0.0067 per doc, 1/28 false alarms vs 0/28. The app escalates to Sonnet since 2026-11-29.
 
   Routed vs Opus is 2 docs: one is Opus run-to-run variance (cord-001), one a silent Haiku error
   that breaks no check (sroie-009). Routing only catches errors that break the arithmetic.
