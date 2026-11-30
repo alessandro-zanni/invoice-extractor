@@ -148,6 +148,8 @@ blocks deploys from other authors. Supabase is on the dedicated
 SonarQube local instance (`~/projects/sonarqube`), key `invoice-extractor`: `bun run sonar`
 (coverage lcov + `@sonar/scan`, needs `SONAR_TOKEN`). Scan before a release and after big
 changes: new bugs and vulnerabilities get fixed, code smells get weighed.
+`bun audit` (2026-11-29): one moderate minimatch advisory remains, via the shadcn CLI (dev
+tooling, not in the app bundle): accepted.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
