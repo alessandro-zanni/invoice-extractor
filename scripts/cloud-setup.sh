@@ -7,15 +7,16 @@ REF=$1 VERCEL_PROJECT=$2 SITE=$3
 TEAM=team_VqORbjzAYX0PFINkRdLkVK2O
 SB=(-H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json")
 
-supabase link --project-ref "$REF"
-supabase db push --yes
+bunx supabase link --project-ref "$REF"
+# CLI 3 targets the local stack without --remote.
+bunx supabase db push --remote --yes
 
 # Closed signup (accounts are created by the owner), longer passwords, site URL for auth emails.
 curl -sf -X PATCH "${SB[@]}" "https://api.supabase.com/v1/projects/$REF/config/auth" \
   -d "{\"disable_signup\":true,\"password_min_length\":10,\"site_url\":\"$SITE\"}" >/dev/null
 echo "auth: signup disabled, min password 10, site_url $SITE"
 
-supabase db advisors --linked
+bunx supabase db advisors --remote
 
 # The publishable key is public by design (it ships to the browser); RLS protects the data.
 PK=$(curl -sf "${SB[@]}" "https://api.supabase.com/v1/projects/$REF/api-keys" |
